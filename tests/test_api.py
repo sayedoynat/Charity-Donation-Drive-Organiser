@@ -244,3 +244,58 @@ def test_pending_pledges_returns_404_for_unknown_drive(api_context) -> None:
     response = client.get("/drives/999/pending-pledges")
 
     assert response.status_code == 404
+
+
+
+def test_pending_pledges_html_page_shows_drive_wide_pledges(api_context) -> None:
+    client, db, drive, item, point = api_context
+    second_point = CollectionPoint(
+        name="Community Center",
+        address="Giza",
+        drive_id=drive.id,
+    )
+    db.add(second_point)
+    db.commit()
+
+    for donor, phone, collection_point_id, quantity in [
+        ("Mona", "01000000000", point.id, 2),
+        ("Omar", "01000000001", second_point.id, 3),
+    ]:
+        client.post(
+            f"/drives/{drive.id}/pledges",
+            json={
+                "drive_id": drive.id,
+                "item_id": item.id,
+                "collection_point_id": collection_point_id,
+                "donor_name": donor,
+                "donor_phone": phone,
+                "quantity": quantity,
+            },
+        )
+
+    response = client.get(f"/drives/{drive.id}/pending-pledges/view")
+
+    assert response.status_code == 200
+    assert "Pending pledges" in response.text
+    assert "Mona" in response.text
+    assert "Omar" in response.text
+    assert "Main Hall" in response.text
+    assert "Community Center" in response.text
+    assert "All collection points" in response.text
+
+
+def test_pending_pledges_html_page_shows_empty_state(api_context) -> None:
+    client, _db, drive, _item, _point = api_context
+
+    response = client.get(f"/drives/{drive.id}/pending-pledges/view")
+
+    assert response.status_code == 200
+    assert "No pending pledges" in response.text
+
+
+def test_pending_pledges_html_page_returns_404_for_unknown_drive(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.get("/drives/999/pending-pledges/view")
+
+    assert response.status_code == 404
