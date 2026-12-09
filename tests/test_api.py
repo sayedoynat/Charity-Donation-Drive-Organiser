@@ -419,3 +419,49 @@ def test_organiser_drive_dashboard_shows_empty_state(api_context) -> None:
 
     assert response.status_code == 200
     assert "No drives created yet." in response.text
+
+
+def test_public_browse_lists_only_open_drives(api_context) -> None:
+    client, db, drive, _item, _point = api_context
+    closed_drive = Drive(name="Closed Drive", organiser_name="Omar", status="closed")
+    db.add(closed_drive)
+    db.commit()
+
+    response = client.get("/browse")
+
+    assert response.status_code == 200
+    assert "Winter Drive" in response.text
+    assert "Closed Drive" not in response.text
+    assert f"/drives/{drive.id}/view" in response.text
+
+
+def test_public_browse_empty_state(api_context) -> None:
+    client, db, _drive, _item, _point = api_context
+    db.query(Drive).delete()
+    db.commit()
+
+    response = client.get("/browse")
+
+    assert response.status_code == 200
+    assert "No open drives right now" in response.text
+
+
+def test_public_drive_details_show_items_and_active_collection_points(api_context) -> None:
+    client, _db, drive, _item, _point = api_context
+
+    response = client.get(f"/drives/{drive.id}/view")
+
+    assert response.status_code == 200
+    assert "Winter Drive" in response.text
+    assert "Coats" in response.text
+    assert "Main Hall" in response.text
+    assert "Items needed" in response.text
+    assert "Collection points" in response.text
+
+
+def test_public_drive_details_unknown_drive_returns_404(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.get("/drives/999/view")
+
+    assert response.status_code == 404
