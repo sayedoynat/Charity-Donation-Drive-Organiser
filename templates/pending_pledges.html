@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pending pledges · {{ drive.name }}</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+    body { margin: 0; padding: 2rem; }
+    main { max-width: 1200px; margin: 0 auto; }
+    h1 { margin-bottom: .35rem; }
+    .muted { color: #64748b; }
+    .panel { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin: 1.25rem 0; }
+    form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+    label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
+    select, button { font: inherit; padding: .6rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; background: white; }
+    button { background: #1d4ed8; border-color: #1d4ed8; color: white; cursor: pointer; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { text-align: left; padding: .85rem .7rem; border-bottom: 1px solid #e2e8f0; }
+    th { color: #475569; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+    .badge { display: inline-block; padding: .25rem .55rem; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .8rem; }
+    .empty { text-align: center; padding: 2.5rem; color: #64748b; }
+    a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/">Charity Donation Drive Organizer</a></p>
+  <h1>Pending pledges</h1>
+  <p class="muted">Drive: <strong>{{ drive.name }}</strong> · Showing pledges from all collection points in this drive.</p>
+
+  <section class="panel" aria-label="Pledge filters">
+    <form method="get">
+      <label>
+        Collection point
+        <select name="collection_point_id">
+          <option value="">All collection points</option>
+          {% for point in collection_points %}
+          <option value="{{ point.id }}" {% if selected_collection_point_id == point.id %}selected{% endif %}>{{ point.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Item
+        <select name="item_id">
+          <option value="">All items</option>
+          {% for item in items %}
+          <option value="{{ item.id }}" {% if selected_item_id == item.id %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Apply filters</button>
+      <a href="/drives/{{ drive.id }}/pending-pledges/view">Clear filters</a>
+    </form>
+  </section>
+
+  <section class="panel">
+    <p><strong>{{ pledges|length }}</strong> pending pledge(s)</p>
+    {% if pledges %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Donor</th><th>Phone</th><th>Item</th><th>Collection point</th>
+            <th>Pledged</th><th>Received</th><th>Outstanding</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pledge in pledges %}
+          <tr>
+            <td>{{ pledge.donor_name }}</td>
+            <td>{{ pledge.donor_phone }}</td>
+            <td>{{ pledge.item_name }}</td>
+            <td>{{ pledge.collection_point_name }}</td>
+            <td>{{ pledge.pledged_quantity }}</td>
+            <td>{{ pledge.received_quantity }}</td>
+            <td>{{ pledge.remaining_quantity }}</td>
+            <td><span class="badge">{{ pledge.receipt_status|replace('_', ' ')|title }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <h2>No pending pledges</h2>
+      <p>There are no outstanding pledges matching the selected filters.</p>
+    </div>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
