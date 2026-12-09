@@ -328,6 +328,34 @@ def organiser_drives_page(
 
 
 
+@app.get(
+    "/drives/{drive_id}/progress/view",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+def drive_progress_page(
+    drive_id: int,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> HTMLResponse:
+    """Render received-quantity progress for every item in a drive."""
+    drive = db.get(Drive, drive_id)
+    if drive is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Drive was not found.",
+        )
+    progress_items = [
+        {"item": item, "progress": get_item_progress(db, item_id=item.id)}
+        for item in drive.items
+    ]
+    return templates.TemplateResponse(
+        request=request,
+        name="drive_progress.html",
+        context={"drive": drive, "progress_items": progress_items},
+    )
+
+
 @app.get("/browse", response_class=HTMLResponse, include_in_schema=False)
 def browse_open_drives_page(
     request: Request,
