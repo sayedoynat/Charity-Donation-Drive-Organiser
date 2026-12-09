@@ -465,3 +465,43 @@ def test_public_drive_details_unknown_drive_returns_404(api_context) -> None:
     response = client.get("/drives/999/view")
 
     assert response.status_code == 404
+
+
+def test_public_drive_details_render_donor_pledge_form(api_context) -> None:
+    client, _db, drive, item, point = api_context
+
+    response = client.get(f"/drives/{drive.id}/view")
+
+    assert response.status_code == 200
+    assert 'id="pledge-form"' in response.text
+    assert "Make a donation pledge" in response.text
+    assert f'value="{item.id}"' in response.text
+    assert f'value="{point.id}"' in response.text
+    assert 'name="donor_name"' in response.text
+    assert 'name="donor_phone"' in response.text
+    assert f"/drives/{drive.id}/pledges" in response.text
+
+
+def test_closed_drive_details_do_not_render_pledge_form(api_context) -> None:
+    client, _db, drive, _item, _point = api_context
+    client.post(f"/drives/{drive.id}/close")
+
+    response = client.get(f"/drives/{drive.id}/view")
+
+    assert response.status_code == 200
+    assert "This drive is closed" in response.text
+    assert 'id="pledge-form"' not in response.text
+
+
+def test_open_drive_without_active_collection_points_cannot_render_pledge_form(
+    api_context,
+) -> None:
+    client, db, drive, _item, point = api_context
+    point.is_active = False
+    db.commit()
+
+    response = client.get(f"/drives/{drive.id}/view")
+
+    assert response.status_code == 200
+    assert "must add at least one needed item and one active collection point" in response.text
+    assert 'id="pledge-form"' not in response.text
