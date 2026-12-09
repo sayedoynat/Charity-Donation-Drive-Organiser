@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
@@ -14,7 +15,11 @@ from app.models import CollectionPoint, Drive, Item
 def api_context() -> Generator[
     tuple[TestClient, Session, Drive, Item, CollectionPoint], None, None
 ]:
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
 
     @event.listens_for(engine, "connect")
     def enable_foreign_keys(connection, _record) -> None:
@@ -145,3 +150,97 @@ def test_pledge_url_and_body_drive_ids_must_match(api_context) -> None:
     )
 
     assert response.status_code == 400
+
+
+def test_pending_pledges_include_all_points_and_exclude_received(api_context) -> None:
+    client, db, drive, item, point = api_context
+    second_point = CollectionPoint(
+        name="Community Center",
+        address="Giza",
+        drive_id=drive.id,
+    )
+    db.add(second_point)
+    db.commit()
+
+    first = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 2,
+        },
+    ).json()
+    second = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": second_point.id,
+            "donor_name": "Omar",
+            "donor_phone": "01000000001",
+            "quantity": 3,
+        },
+    ).json()
+    client.post(f"/pledges/{second['id']}/receive", json={"quantity": 3})
+
+    response = client.get(f"/drives/{drive.id}/pending-pledges")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == first["id"]
+    assert response.json()[0]["collection_point_name"] == "Main Hall"
+    assert response.json()[0]["remaining_quantity"] == 2
+
+
+def test_pending_pledges_can_be_filtered_by_collection_point(api_context) -> None:
+    client, db, drive, item, point = api_context
+    second_point = CollectionPoint(
+        name="Community Center",
+        address="Giza",
+        drive_id=drive.id,
+    )
+    db.add(second_point)
+    db.commit()
+
+    client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 2,
+        },
+    )
+    client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": second_point.id,
+            "donor_name": "Omar",
+            "donor_phone": "01000000001",
+            "quantity": 3,
+        },
+    )
+
+    response = client.get(
+        f"/drives/{drive.id}/pending-pledges",
+        params={"collection_point_id": second_point.id},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["donor_name"] == "Omar"
+
+
+def test_pending_pledges_returns_404_for_unknown_drive(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.get("/drives/999/pending-pledges")
+
+    assert response.status_code == 404
