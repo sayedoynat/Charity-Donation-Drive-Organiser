@@ -75,7 +75,7 @@ Database constraints enforce positive target and pledge quantities, non-negative
 
 ## Drive management
 
-Organisers can create drives, add needed items with target quantities, add collection points, and close a drive. Drive names and item/collection-point names must be non-empty. Item targets must be positive, and item and collection-point names are unique within each drive. Closed drives reject new items, collection points, and donor pledges.
+Organisers can create drives, add needed items with target quantities, add collection points, and close a drive. The public `/browse` page lists only open drives, and each drive has a public details page showing its requested items and active collection points. Drive names and item/collection-point names must be non-empty. Item targets must be positive, and item and collection-point names are unique within each drive. Closed drives reject new items, collection points, and donor pledges.
 
 ## API endpoints
 
@@ -83,7 +83,10 @@ The interactive API documentation is available at `/docs` when the application i
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | `/organiser/drives/view` | Render the organiser drive management dashboard (HTML) |\n| GET | `/drives` | List donation drives |
+| GET | `/browse` | Browse open donation drives (HTML) |
+| GET | `/drives/{drive_id}/view` | View public drive details, needed items, and active collection points (HTML) |
+| GET | `/organiser/drives/view` | Render the organiser drive management dashboard (HTML) |
+| GET | `/drives` | List donation drives |
 | POST | `/drives` | Create a donation drive |
 | POST | `/drives/{drive_id}/items` | Add a needed item and target quantity |
 | POST | `/drives/{drive_id}/collection-points` | Add a collection point |
