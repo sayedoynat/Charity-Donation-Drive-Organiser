@@ -62,7 +62,7 @@ class Item(Base):
         nullable=False,
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(String(1000))
+    description: Mapped[str | None] = mapped_column(String(1000))
     target_quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -91,7 +91,7 @@ class CollectionPoint(Base):
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     address: Mapped[str] = mapped_column(String(500), nullable=False)
-    contact_details: Mapped[Optional[str]] = mapped_column(String(200))
+    contact_details: Mapped[str | None] = mapped_column(String(200))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
