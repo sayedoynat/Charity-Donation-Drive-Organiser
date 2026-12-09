@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
@@ -45,7 +47,7 @@ def home() -> str:
 def submit_pledge(
     drive_id: int,
     payload: PledgeCreate,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> PledgeRead:
     """Submit a donor pledge to an open drive."""
     if payload.drive_id != drive_id:
