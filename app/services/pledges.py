@@ -120,3 +120,51 @@ def get_item_progress(db: Session, *, item_id: int) -> dict[str, int | float]:
         "remaining_quantity": max(item.target_quantity - received, 0),
         "progress_percentage": min(received / item.target_quantity * 100, 100.0),
     }
+
+
+def get_pending_pledges(
+    db: Session,
+    *,
+    drive_id: int,
+    collection_point_id: int | None = None,
+    item_id: int | None = None,
+) -> list[dict[str, int | str]]:
+    """List outstanding pledges across all collection points in one drive."""
+    if db.get(Drive, drive_id) is None:
+        raise ValueError("Drive was not found.")
+
+    statement = (
+        select(Pledge, Item.name, CollectionPoint.name)
+        .join(Item, Pledge.item_id == Item.id)
+        .join(CollectionPoint, Pledge.collection_point_id == CollectionPoint.id)
+        .where(
+            Pledge.drive_id == drive_id,
+            Pledge.pledged_quantity > Pledge.received_quantity,
+        )
+        .order_by(Pledge.created_at, Pledge.id)
+    )
+    if collection_point_id is not None:
+        statement = statement.where(
+            Pledge.collection_point_id == collection_point_id
+        )
+    if item_id is not None:
+        statement = statement.where(Pledge.item_id == item_id)
+
+    rows = db.execute(statement).all()
+    return [
+        {
+            "id": pledge.id,
+            "drive_id": pledge.drive_id,
+            "item_id": pledge.item_id,
+            "item_name": item_name,
+            "collection_point_id": pledge.collection_point_id,
+            "collection_point_name": point_name,
+            "donor_name": pledge.donor_name,
+            "donor_phone": pledge.donor_phone,
+            "pledged_quantity": pledge.pledged_quantity,
+            "received_quantity": pledge.received_quantity,
+            "remaining_quantity": pledge.remaining_quantity,
+            "receipt_status": pledge.receipt_status,
+        }
+        for pledge, item_name, point_name in rows
+    ]
