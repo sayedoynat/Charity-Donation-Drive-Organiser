@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browse donation drives</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+    body { margin: 0; padding: 2rem; }
+    main { max-width: 1050px; margin: auto; }
+    .intro { color: #64748b; max-width: 680px; line-height: 1.6; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .card, .empty { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; }
+    .card h2 { margin-top: 0; }
+    .muted { color: #64748b; }
+    .badge { display: inline-block; border-radius: 999px; padding: .25rem .6rem; background: #dcfce7; color: #166534; font-size: .8rem; }
+    a { color: #1d4ed8; }
+    .button { display: inline-block; margin-top: .5rem; background: #1d4ed8; color: white; padding: .65rem .9rem; border-radius: 8px; text-decoration: none; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/">Charity Donation Drive Organizer</a></p>
+  <h1>Find a donation drive</h1>
+  <p class="intro">Explore open charity drives and see which physical items are needed and where donations can be delivered.</p>
+  {% if drives %}
+  <section class="grid" aria-label="Open donation drives">
+    {% for drive in drives %}
+    <article class="card">
+      <span class="badge">Open</span>
+      <h2>{{ drive.name }}</h2>
+      <p>{{ drive.description or "This drive is collecting physical donations." }}</p>
+      <p class="muted">Organised by {{ drive.organiser_name }}</p>
+      <p class="muted">{{ drive.items|length }} item type(s) · {{ drive.collection_points|length }} collection point(s)</p>
+      <a class="button" href="/drives/{{ drive.id }}/view">View drive details</a>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="empty">
+    <h2>No open drives right now</h2>
+    <p class="muted">Please check again later for new donation opportunities.</p>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>

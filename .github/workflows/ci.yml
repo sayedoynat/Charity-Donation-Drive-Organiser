@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, test, and build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cddo
+          POSTGRES_PASSWORD: cddo_test
+          POSTGRES_DB: cddo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cddo -d cddo_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run Ruff
+        run: ruff check .
+
+      - name: Run tests with coverage
+        run: pytest
+
+      - name: Validate database migrations
+        run: DATABASE_URL=postgresql+psycopg://cddo:cddo_test@localhost:5432/cddo_test alembic upgrade head
+
+      - name: Build Docker image
+        run: docker build -t charity-donation-drive-organizer:ci .
