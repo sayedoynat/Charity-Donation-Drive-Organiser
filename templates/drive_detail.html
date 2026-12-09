@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ drive.name }} · Donation drive</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+    body { margin: 0; padding: 2rem; }
+    main { max-width: 900px; margin: auto; }
+    .panel { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    .muted { color: #64748b; }
+    .badge { display: inline-block; border-radius: 999px; padding: .25rem .6rem; background: #dcfce7; color: #166534; font-size: .8rem; }
+    .closed { background: #fee2e2; color: #991b1b; }
+    a { color: #1d4ed8; }
+    li { margin: .55rem 0; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/browse">← Back to all donation drives</a></p>
+  <span class="badge {% if drive.status != 'open' %}closed{% endif %}">{{ drive.status|title }}</span>
+  <h1>{{ drive.name }}</h1>
+  <p>{{ drive.description or "This drive is collecting physical donations." }}</p>
+  <p class="muted">Organised by {{ drive.organiser_name }}</p>
+
+  <section class="panel">
+    <h2>Items needed</h2>
+    {% if drive.items %}
+    <ul>
+      {% for item in drive.items %}
+      <li><strong>{{ item.name }}</strong> — target: {{ item.target_quantity }}
+        {% if item.description %}<br><span class="muted">{{ item.description }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">The organiser has not added any items yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Collection points</h2>
+    {% set active_points = drive.collection_points|selectattr("is_active")|list %}
+    {% if active_points %}
+    <ul>
+      {% for point in active_points %}
+      <li><strong>{{ point.name }}</strong> — {{ point.address }}
+        {% if point.contact_details %}<br><span class="muted">Contact: {{ point.contact_details }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No active collection points are available yet.</p>
+    {% endif %}
+  </section>
+  {% if drive.status == "open" %}
+  <p class="muted">Interested in donating? The pledge submission workflow will be available in the next project increment.</p>
+  {% else %}
+  <p class="muted">This drive is closed and is no longer accepting new pledges.</p>
+  {% endif %}
+</main>
+</body>
+</html>
