@@ -395,3 +395,27 @@ def test_drive_management_returns_404_for_unknown_drive(api_context) -> None:
     assert item_response.status_code == 404
     assert point_response.status_code == 404
     assert close_response.status_code == 404
+
+
+def test_organiser_drive_dashboard_lists_existing_drive(api_context) -> None:
+    client, _db, drive, _item, _point = api_context
+
+    response = client.get("/organiser/drives/view")
+
+    assert response.status_code == 200
+    assert "Manage donation drives" in response.text
+    assert "Winter Drive" in response.text
+    assert "Coats" in response.text
+    assert "Main Hall" in response.text
+    assert f"/drives/{drive.id}/items" in response.text
+
+
+def test_organiser_drive_dashboard_shows_empty_state(api_context) -> None:
+    client, db, _drive, _item, _point = api_context
+    db.query(Drive).delete()
+    db.commit()
+
+    response = client.get("/organiser/drives/view")
+
+    assert response.status_code == 200
+    assert "No drives created yet." in response.text
