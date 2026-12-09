@@ -70,7 +70,41 @@ Coverage is enforced at 80% or higher in the test configuration.
 - **CollectionPoint:** an active or inactive delivery location for a drive.
 - **Pledge:** donor name and phone, pledged and received quantities, and references to its drive, item, and collection point.
 
-Database constraints enforce positive target and pledge quantities, non-negative received quantities, and received quantity not exceeding pledged quantity. The application service layer must additionally validate that the item and collection point belong to the same drive as the pledge, that the drive is open, and that the aggregate pledged quantity does not exceed the target. Aggregate target validation must be performed transactionally to avoid concurrent over-pledging.
+Database constraints enforce positive target and pledge quantities, non-negative received quantities, and received quantity not exceeding pledged quantity. The pledge service validates that the item and collection point belong to the same drive as the pledge, that the drive is open, that the collection point is active, and that the aggregate pledged quantity does not exceed the target. PostgreSQL item-row locking serializes concurrent pledge attempts for the same item. Receipt confirmation supports partial and full receipts, and progress is calculated from received quantities only.
+
+## API endpoints
+
+The interactive API documentation is available at `/docs` when the application is running.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/drives/{drive_id}/pledges` | Submit a donor pledge |
+| POST | `/pledges/{pledge_id}/receive` | Record a full or partial receipt |
+| GET | `/items/{item_id}/progress` | Read progress based on received items |
+| GET | `/health` | Health check |
+
+Example pledge request:
+
+```json
+{
+  "drive_id": 1,
+  "item_id": 1,
+  "collection_point_id": 1,
+  "donor_name": "Mona",
+  "donor_phone": "01000000000",
+  "quantity": 3
+}
+```
+
+Example receipt request:
+
+```json
+{
+  "quantity": 2
+}
+```
+
+The pledge and receipt endpoints return validation errors with HTTP 400. Missing pledge or progress resources return HTTP 404.
 
 ## Development workflow
 
