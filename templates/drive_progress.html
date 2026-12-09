@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donation progress · {{ drive.name }}</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+    body { margin: 0; padding: 2rem; }
+    main { max-width: 900px; margin: auto; }
+    .panel { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    .muted { color: #64748b; }
+    .progress-track { height: 16px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #16a34a; border-radius: 999px; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 1rem; margin: .65rem 0; }
+    a { color: #1d4ed8; }
+    .empty { text-align: center; padding: 2rem; color: #64748b; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/drives/{{ drive.id }}/pending-pledges/view">← Back to volunteer pledges</a></p>
+  <h1>Donation progress</h1>
+  <p class="muted">{{ drive.name }} · Progress counts confirmed received items only.</p>
+  {% if progress_items %}
+    {% for entry in progress_items %}
+    <section class="panel">
+      <h2>{{ entry.item.name }}</h2>
+      <div class="progress-meta">
+        <span>{{ entry.progress.received_quantity }} received of {{ entry.progress.target_quantity }}</span>
+        <strong>{{ "%.1f"|format(entry.progress.progress_percentage) }}%</strong>
+      </div>
+      <div class="progress-track" role="progressbar"
+           aria-label="{{ entry.item.name }} donation progress"
+           aria-valuemin="0" aria-valuemax="100"
+           aria-valuenow="{{ entry.progress.progress_percentage }}">
+        <div class="progress-fill" style="width: {{ entry.progress.progress_percentage }}%"></div>
+      </div>
+      <p class="muted">{{ entry.progress.remaining_quantity }} still needed.</p>
+    </section>
+    {% endfor %}
+  {% else %}
+    <section class="panel empty">
+      <h2>No items in this drive yet</h2>
+      <p>The organiser has not added any donation items.</p>
+    </section>
+  {% endif %}
+</main>
+</body>
+</html>
