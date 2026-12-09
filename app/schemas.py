@@ -31,6 +31,11 @@ class PledgeRead(BaseModel):
     receipt_status: str
 
 
+class PendingPledgeRead(PledgeRead):
+    item_name: str
+    collection_point_name: str
+
+
 class ItemProgressRead(BaseModel):
     target_quantity: int
     received_quantity: int
