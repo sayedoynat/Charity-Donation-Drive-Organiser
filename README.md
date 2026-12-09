@@ -79,7 +79,7 @@ The interactive API documentation is available at `/docs` when the application i
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | `/drives/{drive_id}/pledges` | Submit a donor pledge |
+| GET | `/drives` | List donation drives |\n| POST | `/drives` | Create a donation drive |\n| POST | `/drives/{drive_id}/items` | Add a needed item and target quantity |\n| POST | `/drives/{drive_id}/collection-points` | Add a collection point |\n| POST | `/drives/{drive_id}/close` | Close a donation drive |\n| POST | `/drives/{drive_id}/pledges` | Submit a donor pledge |
 | GET | `/drives/{drive_id}/pending-pledges` | List outstanding pledges across all collection points in a drive (JSON) |\n| GET | `/drives/{drive_id}/pending-pledges/view` | Render the volunteer pending-pledges screen (HTML) |
 | POST | `/pledges/{pledge_id}/receive` | Record a full or partial receipt |
 | GET | `/items/{item_id}/progress` | Read progress based on received items |
