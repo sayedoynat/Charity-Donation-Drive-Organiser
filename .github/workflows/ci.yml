@@ -13,6 +13,20 @@ jobs:
   quality:
     name: Lint, test, and build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cddo
+          POSTGRES_PASSWORD: cddo_test
+          POSTGRES_DB: cddo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cddo -d cddo_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Check out source
@@ -34,7 +48,7 @@ jobs:
         run: pytest
 
       - name: Validate database migrations
-        run: DATABASE_URL=sqlite:///./ci.db alembic upgrade head
+        run: DATABASE_URL=postgresql+psycopg://cddo:cddo_test@localhost:5432/cddo_test alembic upgrade head
 
       - name: Build Docker image
         run: docker build -t charity-donation-drive-organizer:ci .
