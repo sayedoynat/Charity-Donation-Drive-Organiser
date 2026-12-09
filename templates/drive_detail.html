@@ -14,6 +14,14 @@
     .closed { background: #fee2e2; color: #991b1b; }
     a { color: #1d4ed8; }
     li { margin: .55rem 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    label { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
+    input, select, button { font: inherit; padding: .7rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+    button { background: #1d4ed8; color: white; border-color: #1d4ed8; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .message { padding: .8rem; border-radius: 8px; margin-top: 1rem; }
+    .success { background: #dcfce7; color: #166534; }
+    .error { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
 <body>
@@ -54,11 +62,86 @@
     <p class="muted">No active collection points are available yet.</p>
     {% endif %}
   </section>
+
   {% if drive.status == "open" %}
-  <p class="muted">Interested in donating? The pledge submission workflow will be available in the next project increment.</p>
+  <section class="panel">
+    <h2>Make a donation pledge</h2>
+    <p class="muted">Choose the physical item and quantity you would like to donate, then select where you will deliver it. This form records a pledge; it does not confirm that the items have been received.</p>
+    {% if drive.items and active_points %}
+    <form id="pledge-form">
+      <div class="form-grid">
+        <label>Item
+          <select name="item_id" required>
+            {% for item in drive.items %}
+            <option value="{{ item.id }}">{{ item.name }} (target: {{ item.target_quantity }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Quantity
+          <input name="quantity" type="number" min="1" step="1" required>
+        </label>
+        <label>Collection point
+          <select name="collection_point_id" required>
+            {% for point in active_points %}
+            <option value="{{ point.id }}">{{ point.name }} — {{ point.address }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Your name
+          <input name="donor_name" type="text" maxlength="120" autocomplete="name" required>
+        </label>
+        <label>Phone number
+          <input name="donor_phone" type="tel" maxlength="32" autocomplete="tel" required>
+        </label>
+      </div>
+      <p><button type="submit" id="pledge-submit">Submit pledge</button></p>
+      <p id="pledge-message" role="status" aria-live="polite"></p>
+    </form>
+    {% else %}
+    <p class="muted">The organiser must add at least one needed item and one active collection point before pledges can be submitted.</p>
+    {% endif %}
+  </section>
   {% else %}
   <p class="muted">This drive is closed and is no longer accepting new pledges.</p>
   {% endif %}
 </main>
+{% if drive.status == "open" and drive.items and active_points %}
+<script>
+const pledgeForm = document.getElementById("pledge-form");
+pledgeForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.getElementById("pledge-message");
+  const button = document.getElementById("pledge-submit");
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.drive_id = {{ drive.id }};
+  data.item_id = Number(data.item_id);
+  data.collection_point_id = Number(data.collection_point_id);
+  data.quantity = Number(data.quantity);
+  button.disabled = true;
+  message.className = "";
+  message.textContent = "Submitting your pledge...";
+  try {
+    const response = await fetch("/drives/{{ drive.id }}/pledges", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Unable to submit your pledge.");
+    message.className = "message success";
+    message.textContent = "Pledge submitted successfully. Reference #" + result.id +
+      ". Pledged quantity: " + result.pledged_quantity +
+      ". Your donation is pending receipt confirmation.";
+    form.reset();
+  } catch (error) {
+    message.className = "message error";
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+{% endif %}
 </body>
 </html>
