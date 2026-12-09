@@ -1,5 +1,10 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.schemas import ItemProgressRead, PledgeCreate, PledgeRead, ReceiptCreate
+from app.services.pledges import confirm_received, create_pledge, get_item_progress
 
 app = FastAPI(
     title="Charity Donation Drive Organizer",
@@ -29,3 +34,78 @@ def home() -> str:
       </body>
     </html>
     """
+
+
+@app.post(
+    "/drives/{drive_id}/pledges",
+    response_model=PledgeRead,
+    status_code=status.HTTP_201_CREATED,
+    tags=["pledges"],
+)
+def submit_pledge(
+    drive_id: int,
+    payload: PledgeCreate,
+    db: Session = Depends(get_db),
+) -> PledgeRead:
+    """Submit a donor pledge to an open drive."""
+    if payload.drive_id != drive_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The drive ID in the URL does not match the request body.",
+        )
+    try:
+        return create_pledge(
+            db,
+            drive_id=drive_id,
+            item_id=payload.item_id,
+            collection_point_id=payload.collection_point_id,
+            donor_name=payload.donor_name,
+            donor_phone=payload.donor_phone,
+            quantity=payload.quantity,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+
+@app.post(
+    "/pledges/{pledge_id}/receive",
+    response_model=PledgeRead,
+    tags=["receipts"],
+)
+def record_received_items(
+    pledge_id: int,
+    payload: ReceiptCreate,
+    db: Session = Depends(get_db),
+) -> PledgeRead:
+    """Record a full or partial receipt for a pledge."""
+    try:
+        return confirm_received(db, pledge_id=pledge_id, quantity=payload.quantity)
+    except ValueError as exc:
+        message = str(exc)
+        error_status = (
+            status.HTTP_404_NOT_FOUND if message == "Pledge was not found."
+            else status.HTTP_400_BAD_REQUEST
+        )
+        raise HTTPException(status_code=error_status, detail=message) from exc
+
+
+@app.get(
+    "/items/{item_id}/progress",
+    response_model=ItemProgressRead,
+    tags=["progress"],
+)
+def read_item_progress(
+    item_id: int,
+    db: Session = Depends(get_db),
+) -> ItemProgressRead:
+    """Return item progress based only on received quantities."""
+    try:
+        return get_item_progress(db, item_id=item_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
