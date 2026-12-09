@@ -5,7 +5,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database import Base
-from app.models import CollectionPoint, Drive, Item, Pledge
+from app.models import CollectionPoint, Drive, Item
 from app.services.pledges import confirm_received, create_pledge, get_item_progress
 
 
