@@ -4,13 +4,15 @@ All sprint records are currently in the **Future** state. Do not start a sprint 
 
 ## Sprint 0 — Foundation
 
-**Goal:** Establish the project foundation: FastAPI skeleton, health endpoint, automated quality checks, Docker packaging, and agreed product wireframes.
+**Goal:** Establish the FastAPI foundation, CI quality gates, Docker packaging, core data model, and MVP wireframes.
 
 | Issue | Work | Estimate |
 |---|---|---:|
 | CDDO-24 | FastAPI foundation, CI, tests, Dockerfile | Not estimated |
+| CDDO-25 | Core relational data model and migrations | Not estimated |
+| CDDO-26 | MVP wireframes for organiser, donor, and volunteer | Not estimated |
 
-Sprint 0 is intentionally short (the working plan is two days). Dates are not set yet.
+Sprint 0 is intentionally short (the working plan is two days). Dates are not set yet. CDDO-25 proposes PostgreSQL + SQLAlchemy 2.x + Alembic, pending team confirmation.
 
 ## Sprint 1 — Manage and discover drives
 
@@ -64,4 +66,5 @@ Sprint 0 is intentionally short (the working plan is two days). Dates are not se
 - CDDO-20 and CDDO-23 must be estimated before final sprint commitment.
 - Sprint 1–3 have no dates yet. Set dates only when the team confirms its actual start date and availability.
 - Revisit Sprint 2/3 scope after Sprint 1 velocity is known.
-- Sprint 0 task CDDO-24 is tracked in Jira and linked to GitHub PR #1.
+- Sprint 0 tasks are tracked in Jira: CDDO-24, CDDO-25, and CDDO-26.
+- CDDO-24 is linked to GitHub PR #1.
