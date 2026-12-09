@@ -14,6 +14,19 @@ from app.schemas import (
     PledgeCreate,
     PledgeRead,
     ReceiptCreate,
+    DriveCreate,
+    DriveRead,
+    ItemCreate,
+    ItemRead,
+    CollectionPointCreate,
+    CollectionPointRead,
+)
+from app.services.drives import (
+    add_collection_point,
+    add_item,
+    close_drive,
+    create_drive,
+    list_drives,
 )
 from app.services.pledges import (
     confirm_received,
@@ -195,3 +208,99 @@ def read_item_progress(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
+
+
+@app.post(
+    "/drives",
+    response_model=DriveRead,
+    status_code=status.HTTP_201_CREATED,
+    tags=["drives"],
+)
+def create_donation_drive(
+    payload: DriveCreate,
+    db: Annotated[Session, Depends(get_db)],
+) -> DriveRead:
+    """Create a donation drive."""
+    try:
+        return create_drive(
+            db,
+            name=payload.name,
+            organiser_name=payload.organiser_name,
+            description=payload.description,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/drives", response_model=list[DriveRead], tags=["drives"])
+def get_donation_drives(
+    db: Annotated[Session, Depends(get_db)],
+) -> list[DriveRead]:
+    """List all donation drives."""
+    return list_drives(db)
+
+
+@app.post(
+    "/drives/{drive_id}/items",
+    response_model=ItemRead,
+    status_code=status.HTTP_201_CREATED,
+    tags=["drives"],
+)
+def create_drive_item(
+    drive_id: int,
+    payload: ItemCreate,
+    db: Annotated[Session, Depends(get_db)],
+) -> ItemRead:
+    """Add an item and target quantity to a drive."""
+    try:
+        return add_item(
+            db,
+            drive_id=drive_id,
+            name=payload.name,
+            description=payload.description,
+            target_quantity=payload.target_quantity,
+        )
+    except ValueError as exc:
+        error_status = 404 if str(exc) == "Drive was not found." else 400
+        raise HTTPException(status_code=error_status, detail=str(exc)) from exc
+
+
+@app.post(
+    "/drives/{drive_id}/collection-points",
+    response_model=CollectionPointRead,
+    status_code=status.HTTP_201_CREATED,
+    tags=["drives"],
+)
+def create_drive_collection_point(
+    drive_id: int,
+    payload: CollectionPointCreate,
+    db: Annotated[Session, Depends(get_db)],
+) -> CollectionPointRead:
+    """Add a collection point to a drive."""
+    try:
+        return add_collection_point(
+            db,
+            drive_id=drive_id,
+            name=payload.name,
+            address=payload.address,
+            contact_details=payload.contact_details,
+        )
+    except ValueError as exc:
+        error_status = 404 if str(exc) == "Drive was not found." else 400
+        raise HTTPException(status_code=error_status, detail=str(exc)) from exc
+
+
+@app.post(
+    "/drives/{drive_id}/close",
+    response_model=DriveRead,
+    tags=["drives"],
+)
+def close_donation_drive(
+    drive_id: int,
+    db: Annotated[Session, Depends(get_db)],
+) -> DriveRead:
+    """Close a drive and stop accepting new pledges."""
+    try:
+        return close_drive(db, drive_id=drive_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
