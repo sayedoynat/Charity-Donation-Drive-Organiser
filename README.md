@@ -80,12 +80,12 @@ The interactive API documentation is available at `/docs` when the application i
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | `/drives/{drive_id}/pledges` | Submit a donor pledge |
-| GET | `/drives/{drive_id}/pending-pledges` | List outstanding pledges across all collection points in a drive |
+| GET | `/drives/{drive_id}/pending-pledges` | List outstanding pledges across all collection points in a drive (JSON) |\n| GET | `/drives/{drive_id}/pending-pledges/view` | Render the volunteer pending-pledges screen (HTML) |
 | POST | `/pledges/{pledge_id}/receive` | Record a full or partial receipt |
 | GET | `/items/{item_id}/progress` | Read progress based on received items |
 | GET | `/health` | Health check |
 
-The pending-pledges endpoint excludes fully received pledges and returns donor details, item, collection point, pledged quantity, received quantity, outstanding quantity, and receipt status. Optional query parameters `collection_point_id` and `item_id` filter the list. For example:
+The pending-pledges endpoints exclude fully received pledges and show donor details, item, collection point, pledged quantity, received quantity, outstanding quantity, and receipt status. The HTML view includes an empty state and filters for collection point and item. Optional query parameters `collection_point_id` and `item_id` filter the list. For example:
 
 ```http
 GET /drives/1/pending-pledges?collection_point_id=2&item_id=3
