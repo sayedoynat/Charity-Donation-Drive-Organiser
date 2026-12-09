@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage donation drives</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+    body { margin: 0; padding: 2rem; }
+    main { max-width: 1100px; margin: auto; }
+    h1, h2, h3 { margin-top: 0; }
+    .panel, .drive { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+    label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+    input, textarea, button { font: inherit; padding: .65rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+    textarea { min-height: 70px; }
+    button { background: #1d4ed8; color: white; border-color: #1d4ed8; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .secondary { background: #475569; border-color: #475569; }
+    .closed { color: #b91c1c; font-weight: 700; }
+    .open { color: #15803d; font-weight: 700; }
+    .muted { color: #64748b; }
+    .message { min-height: 1.4rem; color: #b91c1c; }
+    ul { padding-left: 1.2rem; }
+    a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/">Charity Donation Drive Organizer</a></p>
+  <h1>Manage donation drives</h1>
+  <p class="muted">Create drives, define needed items and targets, and manage collection points.</p>
+
+  <section class="panel">
+    <h2>Create a donation drive</h2>
+    <form id="create-drive" class="grid">
+      <label>Drive name <input name="name" maxlength="160" required></label>
+      <label>Organiser name <input name="organiser_name" maxlength="120" required></label>
+      <label>Description <textarea name="description" maxlength="2000"></textarea></label>
+      <div><button type="submit">Create drive</button></div>
+    </form>
+    <p id="drive-message" class="message" role="status"></p>
+  </section>
+
+  <h2>Existing drives</h2>
+  {% for drive in drives %}
+  <section class="drive">
+    <h3>{{ drive.name }}</h3>
+    <p>{{ drive.description or "No description provided." }}</p>
+    <p>Organiser: {{ drive.organiser_name }} · Status:
+      <span class="{{ drive.status }}">{{ drive.status|title }}</span>
+    </p>
+    <div class="grid">
+      <div>
+        <h4>Needed items</h4>
+        {% if drive.items %}
+        <ul>{% for item in drive.items %}<li>{{ item.name }} — target: {{ item.target_quantity }}</li>{% endfor %}</ul>
+        {% else %}<p class="muted">No items added yet.</p>{% endif %}
+      </div>
+      <div>
+        <h4>Collection points</h4>
+        {% if drive.collection_points %}
+        <ul>{% for point in drive.collection_points %}<li>{{ point.name }} — {{ point.address }}{% if not point.is_active %} (inactive){% endif %}</li>{% endfor %}</ul>
+        {% else %}<p class="muted">No collection points added yet.</p>{% endif %}
+      </div>
+    </div>
+    {% if drive.status == "open" %}
+    <div class="grid">
+      <form class="resource-form" data-url="/drives/{{ drive.id }}/items" data-message="item-message-{{ drive.id }}">
+        <h4>Add needed item</h4>
+        <label>Item name <input name="name" maxlength="120" required></label>
+        <label>Description <input name="description" maxlength="1000"></label>
+        <label>Target quantity <input name="target_quantity" type="number" min="1" required></label>
+        <button type="submit">Add item</button>
+        <p id="item-message-{{ drive.id }}" class="message" role="status"></p>
+      </form>
+      <form class="resource-form" data-url="/drives/{{ drive.id }}/collection-points" data-message="point-message-{{ drive.id }}">
+        <h4>Add collection point</h4>
+        <label>Point name <input name="name" maxlength="120" required></label>
+        <label>Address <input name="address" maxlength="500" required></label>
+        <label>Contact details <input name="contact_details" maxlength="200"></label>
+        <button type="submit">Add collection point</button>
+        <p id="point-message-{{ drive.id }}" class="message" role="status"></p>
+      </form>
+    </div>
+    <form class="close-drive" data-url="/drives/{{ drive.id }}/close">
+      <button class="secondary" type="submit">Close drive</button>
+    </form>
+    {% endif %}
+    <p><a href="/drives/{{ drive.id }}/pending-pledges/view">View pending pledges</a></p>
+  </section>
+  {% else %}
+  <section class="panel"><p>No drives created yet.</p></section>
+  {% endfor %}
+</main>
+<script>
+async function sendJson(url, method, data) {
+  const response = await fetch(url, {
+    method,
+    headers: {"Content-Type": "application/json"},
+    body: data === null ? undefined : JSON.stringify(data)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.detail || "The request failed.");
+  return result;
+}
+function formData(form) {
+  const data = Object.fromEntries(new FormData(form).entries());
+  if (Object.hasOwn(data, "target_quantity")) data.target_quantity = Number(data.target_quantity);
+  for (const key of Object.keys(data)) if (data[key] === "") data[key] = null;
+  return data;
+}
+document.getElementById("create-drive").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.getElementById("drive-message");
+  try {
+    await sendJson("/drives", "POST", formData(form));
+    window.location.reload();
+  } catch (error) { message.textContent = error.message; }
+});
+document.querySelectorAll(".resource-form").forEach(form => {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = document.getElementById(form.dataset.message);
+    try {
+      await sendJson(form.dataset.url, "POST", formData(form));
+      window.location.reload();
+    } catch (error) { message.textContent = error.message; }
+  });
+});
+document.querySelectorAll(".close-drive").forEach(form => {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!window.confirm("Close this drive? New pledges will no longer be accepted.")) return;
+    try {
+      await sendJson(form.dataset.url, "POST", null);
+      window.location.reload();
+    } catch (error) { window.alert(error.message); }
+  });
+});
+</script>
+</body>
+</html>
