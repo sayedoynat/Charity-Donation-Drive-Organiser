@@ -6,6 +6,8 @@ A web application for organizing item-based charity donation drives, collecting 
 
 - **Backend:** Python 3.12+ with FastAPI.
 - **Frontend:** Server-rendered HTML templates.
+- **Database:** PostgreSQL for shared/deployed environments; SQLite is supported for local development and tests.
+- **ORM and migrations:** SQLAlchemy 2.x and Alembic.
 - **Donor identification:** Name and phone number; no donor account system in the MVP.
 - **Donation type:** Physical items only. Monetary donations are out of scope.
 - **Delivery:** Every pledge is associated with a collection point.
@@ -27,7 +29,30 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/health` to check the service.
+The default local database is SQLite at `./charity.db`.
+
+### Configure PostgreSQL
+
+Set `DATABASE_URL` before starting the application. The PostgreSQL driver is psycopg 3.
+
+```bash
+export DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:5432/charity_db"
+```
+
+Do not commit database credentials or `.env` files.
+
+### Apply database migrations
+
+```bash
+alembic upgrade head
+```
+
+Create a new migration after changing ORM models:
+
+```bash
+alembic revision --autogenerate -m "describe schema change"
+alembic upgrade head
+```
 
 ### Run tests and lint
 
@@ -37,6 +62,15 @@ ruff check .
 ```
 
 Coverage is enforced at 80% or higher in the test configuration.
+
+## Initial data model
+
+- **Drive:** organiser-owned campaign, status, name, and description.
+- **Item:** a needed physical item and its target quantity within a drive.
+- **CollectionPoint:** an active or inactive delivery location for a drive.
+- **Pledge:** donor name and phone, pledged and received quantities, and references to its drive, item, and collection point.
+
+Database constraints enforce positive target and pledge quantities, non-negative received quantities, and received quantity not exceeding pledged quantity. The application service layer must additionally validate that the item and collection point belong to the same drive as the pledge, that the drive is open, and that the aggregate pledged quantity does not exceed the target. Aggregate target validation must be performed transactionally to avoid concurrent over-pledging.
 
 ## Development workflow
 
@@ -58,4 +92,4 @@ Coverage is enforced at 80% or higher in the test configuration.
 
 ## Product documentation
 
-The initial product backlog, estimation approach, and forecast are in [docs/week4](docs/week4/).
+The initial product backlog, estimation approach, and forecast are in [docs/week4](docs/week4/). The refined backlog and sprint plan are in [docs/product](docs/product/).
