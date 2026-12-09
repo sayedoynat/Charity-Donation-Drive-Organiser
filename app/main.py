@@ -26,7 +26,9 @@ from app.services.drives import (
     add_item,
     close_drive,
     create_drive,
+    get_drive,
     list_drives,
+    list_open_drives,
 )
 from app.services.pledges import (
     confirm_received,
@@ -320,4 +322,42 @@ def organiser_drives_page(
         request=request,
         name="organiser_drives.html",
         context={"drives": list_drives(db)},
+    )
+
+
+
+@app.get("/browse", response_class=HTMLResponse, include_in_schema=False)
+def browse_open_drives_page(
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> HTMLResponse:
+    """Render the public directory of currently open donation drives."""
+    return templates.TemplateResponse(
+        request=request,
+        name="browse_drives.html",
+        context={"drives": list_open_drives(db)},
+    )
+
+
+@app.get(
+    "/drives/{drive_id}/view",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+def public_drive_details_page(
+    drive_id: int,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> HTMLResponse:
+    """Render a public drive details page with its needed items and points."""
+    drive = get_drive(db, drive_id=drive_id)
+    if drive is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Drive was not found.",
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="drive_detail.html",
+        context={"drive": drive},
     )
