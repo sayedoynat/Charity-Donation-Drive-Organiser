@@ -73,7 +73,7 @@ Coverage is enforced at 80% or higher in the test configuration.
 
 Database constraints enforce positive target and pledge quantities, non-negative received quantities, and received quantity not exceeding pledged quantity. The pledge service validates that the item and collection point belong to the same drive as the pledge, that the drive is open, that the collection point is active, and that the aggregate pledged quantity does not exceed the target. PostgreSQL item-row locking serializes concurrent pledge attempts for the same item. Receipt confirmation supports partial and full receipts, and progress is calculated from received quantities only.
 
-## API endpoints
+## Drive management\n\nOrganisers can create drives, add needed items with target quantities, add collection points, and close a drive. Drive names and item/collection-point names must be non-empty. Item targets must be positive, and item and collection-point names are unique within each drive. Closed drives reject new items, collection points, and donor pledges.\n\n## API endpoints
 
 The interactive API documentation is available at `/docs` when the application is running.
 
