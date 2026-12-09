@@ -80,7 +80,7 @@ def submit_pledge(
 def record_received_items(
     pledge_id: int,
     payload: ReceiptCreate,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> PledgeRead:
     """Record a full or partial receipt for a pledge."""
     try:
@@ -88,7 +88,8 @@ def record_received_items(
     except ValueError as exc:
         message = str(exc)
         error_status = (
-            status.HTTP_404_NOT_FOUND if message == "Pledge was not found."
+            status.HTTP_404_NOT_FOUND
+            if message == "Pledge was not found."
             else status.HTTP_400_BAD_REQUEST
         )
         raise HTTPException(status_code=error_status, detail=message) from exc
@@ -101,7 +102,7 @@ def record_received_items(
 )
 def read_item_progress(
     item_id: int,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> ItemProgressRead:
     """Return item progress based only on received quantities."""
     try:
