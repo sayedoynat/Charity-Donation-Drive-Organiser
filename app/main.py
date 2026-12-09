@@ -304,3 +304,20 @@ def close_donation_drive(
         return close_drive(db, drive_id=drive_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get(
+    "/organiser/drives/view",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+def organiser_drives_page(
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> HTMLResponse:
+    """Render the organiser dashboard for managing drives and resources."""
+    return templates.TemplateResponse(
+        request=request,
+        name="organiser_drives.html",
+        context={"drives": list_drives(db)},
+    )
