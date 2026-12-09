@@ -246,7 +246,6 @@ def test_pending_pledges_returns_404_for_unknown_drive(api_context) -> None:
     assert response.status_code == 404
 
 
-
 def test_pending_pledges_html_page_shows_drive_wide_pledges(api_context) -> None:
     client, db, drive, item, point = api_context
     second_point = CollectionPoint(
