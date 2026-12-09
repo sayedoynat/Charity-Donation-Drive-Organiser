@@ -113,3 +113,19 @@ def close_drive(db: Session, *, drive_id: int) -> Drive:
     db.commit()
     db.refresh(drive)
     return drive
+
+
+def list_open_drives(db: Session) -> list[Drive]:
+    """Return only open donation drives for the public browse page."""
+    return list(
+        db.scalars(
+            select(Drive)
+            .where(Drive.status == "open")
+            .order_by(Drive.created_at.desc(), Drive.id.desc())
+        )
+    )
+
+
+def get_drive(db: Session, *, drive_id: int) -> Drive | None:
+    """Return a drive with its related items and collection points."""
+    return db.get(Drive, drive_id)
