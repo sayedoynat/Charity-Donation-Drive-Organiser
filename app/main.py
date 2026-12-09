@@ -5,8 +5,19 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import ItemProgressRead, PledgeCreate, PledgeRead, ReceiptCreate
-from app.services.pledges import confirm_received, create_pledge, get_item_progress
+from app.schemas import (
+    ItemProgressRead,
+    PendingPledgeRead,
+    PledgeCreate,
+    PledgeRead,
+    ReceiptCreate,
+)
+from app.services.pledges import (
+    confirm_received,
+    create_pledge,
+    get_item_progress,
+    get_pending_pledges,
+)
 
 app = FastAPI(
     title="Charity Donation Drive Organizer",
@@ -68,6 +79,32 @@ def submit_pledge(
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+
+@app.get(
+    "/drives/{drive_id}/pending-pledges",
+    response_model=list[PendingPledgeRead],
+    tags=["pledges"],
+)
+def read_pending_pledges(
+    drive_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    collection_point_id: int | None = None,
+    item_id: int | None = None,
+) -> list[PendingPledgeRead]:
+    """List all outstanding pledges across a drive's collection points."""
+    try:
+        return get_pending_pledges(
+            db,
+            drive_id=drive_id,
+            collection_point_id=collection_point_id,
+            item_id=item_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
 
