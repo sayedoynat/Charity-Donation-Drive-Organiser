@@ -299,3 +299,100 @@ def test_pending_pledges_html_page_returns_404_for_unknown_drive(api_context) ->
     response = client.get("/drives/999/pending-pledges/view")
 
     assert response.status_code == 404
+
+
+def test_create_and_list_donation_drives(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    created = client.post(
+        "/drives",
+        json={
+            "name": "Ramadan Drive",
+            "organiser_name": "Sara",
+            "description": "Winter clothing collection",
+        },
+    )
+
+    assert created.status_code == 201
+    assert created.json()["name"] == "Ramadan Drive"
+    assert created.json()["status"] == "open"
+
+    listed = client.get("/drives")
+    assert listed.status_code == 200
+    assert any(drive["name"] == "Ramadan Drive" for drive in listed.json())
+
+
+def test_add_item_to_drive_and_reject_duplicate_name(api_context) -> None:
+    client, _db, drive, _item, _point = api_context
+    payload = {
+        "name": "Blankets",
+        "description": "New blankets",
+        "target_quantity": 25,
+    }
+
+    created = client.post(f"/drives/{drive.id}/items", json=payload)
+    duplicate = client.post(f"/drives/{drive.id}/items", json=payload)
+
+    assert created.status_code == 201
+    assert created.json()["target_quantity"] == 25
+    assert duplicate.status_code == 400
+
+
+def test_add_collection_point_to_drive(api_context) -> None:
+    client, _db, drive, _item, _point = api_context
+
+    response = client.post(
+        f"/drives/{drive.id}/collection-points",
+        json={
+            "name": "School Hall",
+            "address": "Nasr City, Cairo",
+            "contact_details": "01000000000",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["name"] == "School Hall"
+    assert response.json()["is_active"] is True
+
+
+def test_closed_drive_rejects_new_items_and_pledges(api_context) -> None:
+    client, _db, drive, item, point = api_context
+    closed = client.post(f"/drives/{drive.id}/close")
+    item_response = client.post(
+        f"/drives/{drive.id}/items",
+        json={"name": "Shoes", "target_quantity": 5},
+    )
+    pledge_response = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 1,
+        },
+    )
+
+    assert closed.status_code == 200
+    assert closed.json()["status"] == "closed"
+    assert item_response.status_code == 400
+    assert pledge_response.status_code == 400
+
+
+def test_drive_management_returns_404_for_unknown_drive(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    item_response = client.post(
+        "/drives/999/items",
+        json={"name": "Shoes", "target_quantity": 5},
+    )
+    point_response = client.post(
+        "/drives/999/collection-points",
+        json={"name": "Hall", "address": "Cairo"},
+    )
+    close_response = client.post("/drives/999/close")
+
+    assert item_response.status_code == 404
+    assert point_response.status_code == 404
+    assert close_response.status_code == 404
