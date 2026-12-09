@@ -93,12 +93,12 @@ The interactive API documentation is available at `/docs` when the application i
 | POST | `/drives/{drive_id}/close` | Close a donation drive |
 | POST | `/drives/{drive_id}/pledges` | Submit a donor pledge |
 | GET | `/drives/{drive_id}/pending-pledges` | List outstanding pledges across all collection points in a drive (JSON) |
-| GET | `/drives/{drive_id}/pending-pledges/view` | Render the volunteer pending-pledges screen (HTML) |
+| GET | `/drives/{drive_id}/pending-pledges/view` | Render the volunteer pending-pledges screen with receipt controls (HTML) |
 | POST | `/pledges/{pledge_id}/receive` | Record a full or partial receipt |
-| GET | `/items/{item_id}/progress` | Read progress based on received items |
+| GET | `/items/{item_id}/progress` | Read progress based on received items |\n| GET | `/drives/{drive_id}/progress/view` | View a progress bar for every item in a drive (HTML) |
 | GET | `/health` | Health check |
 
-The pending-pledges endpoints exclude fully received pledges and show donor details, item, collection point, pledged quantity, received quantity, outstanding quantity, and receipt status. The HTML view includes an empty state and filters for collection point and item. Optional query parameters `collection_point_id` and `item_id` filter the list. For example:
+The pending-pledges endpoints exclude fully received pledges and show donor details, item, collection point, pledged quantity, received quantity, outstanding quantity, and receipt status. The HTML view includes an empty state, filters for collection point and item, and a receipt form for recording a full or partial quantity. The drive progress page displays one progress bar per item; only confirmed received quantities count toward the target, never unreceived pledges. Optional query parameters `collection_point_id` and `item_id` filter the list. For example:
 
 ```http
 GET /drives/1/pending-pledges?collection_point_id=2&item_id=3

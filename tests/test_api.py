@@ -505,3 +505,60 @@ def test_open_drive_without_active_collection_points_cannot_render_pledge_form(
     assert response.status_code == 200
     assert "must add at least one needed item and one active collection point" in response.text
     assert 'id="pledge-form"' not in response.text
+
+
+def test_pending_pledges_page_has_receipt_confirmation_form(api_context) -> None:
+    client, _db, drive, item, point = api_context
+    created = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 4,
+        },
+    )
+    response = client.get(f"/drives/{drive.id}/pending-pledges/view")
+
+    assert response.status_code == 200
+    assert f'data-pledge-id="{created.json()["id"]}"' in response.text
+    assert 'name="quantity"' in response.text
+    assert "Record receipt" in response.text
+    assert f"/drives/{drive.id}/progress/view" in response.text
+
+
+def test_drive_progress_page_counts_received_items_only(api_context) -> None:
+    client, _db, drive, item, point = api_context
+    created = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 5,
+        },
+    )
+    client.post(
+        f"/pledges/{created.json()['id']}/receive",
+        json={"quantity": 2},
+    )
+
+    response = client.get(f"/drives/{drive.id}/progress/view")
+
+    assert response.status_code == 200
+    assert "Donation progress" in response.text
+    assert "2 received of 10" in response.text
+    assert "20.0%" in response.text
+    assert "8 still needed" in response.text
+
+
+def test_drive_progress_page_unknown_drive_returns_404(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.get("/drives/999/progress/view")
+
+    assert response.status_code == 404

@@ -13,13 +13,17 @@
     .panel { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin: 1.25rem 0; }
     form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
     label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
-    select, button { font: inherit; padding: .6rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; background: white; }
+    select, input, button { font: inherit; padding: .6rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; background: white; }
     button { background: #1d4ed8; border-color: #1d4ed8; color: white; cursor: pointer; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; white-space: nowrap; }
     th, td { text-align: left; padding: .85rem .7rem; border-bottom: 1px solid #e2e8f0; }
     th { color: #475569; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
     .badge { display: inline-block; padding: .25rem .55rem; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .8rem; }
+    input { width: 5rem; padding: .55rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .receive-form { display: flex; align-items: center; gap: .4rem; }
+    .receive-form button { padding: .5rem .65rem; }
+    .notice { margin-top: .5rem; font-size: .85rem; }
     .empty { text-align: center; padding: 2.5rem; color: #64748b; }
     a { color: #1d4ed8; }
   </style>
@@ -29,6 +33,7 @@
   <p><a href="/">Charity Donation Drive Organizer</a></p>
   <h1>Pending pledges</h1>
   <p class="muted">Drive: <strong>{{ drive.name }}</strong> · Showing pledges from all collection points in this drive.</p>
+  <p><a href="/drives/{{ drive.id }}/progress/view">View donation progress →</a></p>
 
   <section class="panel" aria-label="Pledge filters">
     <form method="get">
@@ -63,7 +68,7 @@
         <thead>
           <tr>
             <th>Donor</th><th>Phone</th><th>Item</th><th>Collection point</th>
-            <th>Pledged</th><th>Received</th><th>Outstanding</th><th>Status</th>
+            <th>Pledged</th><th>Received</th><th>Outstanding</th><th>Status</th><th>Record receipt</th>
           </tr>
         </thead>
         <tbody>
@@ -77,6 +82,13 @@
             <td>{{ pledge.received_quantity }}</td>
             <td>{{ pledge.remaining_quantity }}</td>
             <td><span class="badge">{{ pledge.receipt_status|replace('_', ' ')|title }}</span></td>
+            <td>
+              <form class="receive-form" data-pledge-id="{{ pledge.id }}" data-remaining="{{ pledge.remaining_quantity }}">
+                <input name="quantity" type="number" min="1" max="{{ pledge.remaining_quantity }}" value="{{ pledge.remaining_quantity }}" required aria-label="Received quantity for pledge {{ pledge.id }}">
+                <button type="submit">Confirm</button>
+              </form>
+              <div class="notice" id="receipt-message-{{ pledge.id }}" role="status"></div>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -90,5 +102,37 @@
     {% endif %}
   </section>
 </main>
+<script>
+document.querySelectorAll(".receive-form").forEach(form => {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const pledgeId = form.dataset.pledgeId;
+    const quantity = Number(new FormData(form).get("quantity"));
+    const message = document.getElementById("receipt-message-" + pledgeId);
+    const button = form.querySelector("button");
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > Number(form.dataset.remaining)) {
+      message.textContent = "Enter a quantity from 1 to " + form.dataset.remaining + ".";
+      return;
+    }
+    button.disabled = true;
+    message.textContent = "Saving receipt...";
+    try {
+      const response = await fetch("/pledges/" + pledgeId + "/receive", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({quantity})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Unable to record receipt.");
+      message.textContent = result.receipt_status.replaceAll("_", " ") +
+        " — " + result.received_quantity + "/" + result.pledged_quantity + " received.";
+      window.location.reload();
+    } catch (error) {
+      message.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+});
+</script>
 </body>
 </html>
