@@ -32,6 +32,31 @@ uvicorn app.main:app --reload
 
 The default local database is SQLite at `./charity.db`.
 
+### Run with Docker Compose
+
+Requirements: Docker Engine and the Docker Compose plugin.
+
+```bash
+cp .env.example .env
+# Edit .env and set a strong POSTGRES_PASSWORD.
+docker compose up --build -d
+```
+
+Compose starts the FastAPI application and PostgreSQL. The application waits until PostgreSQL is healthy, applies Alembic migrations automatically, and then starts Uvicorn. The PostgreSQL data is stored in the named `postgres_data` volume.
+
+Open the application at `http://localhost:8000`, the API documentation at `http://localhost:8000/docs`, and the health endpoint at `http://localhost:8000/health`. Change `APP_PORT` in `.env` to use a different host port.
+
+Useful commands:
+
+```bash
+docker compose ps
+docker compose logs -f app
+docker compose logs -f db
+docker compose down
+```
+
+`docker compose down` keeps the database volume. To delete the database data as well, use `docker compose down -v` (destructive).
+
 ### Configure PostgreSQL
 
 Set `DATABASE_URL` before starting the application. The PostgreSQL driver is psycopg 3.
