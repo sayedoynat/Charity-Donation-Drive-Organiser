@@ -11,7 +11,9 @@ from app.models import CollectionPoint, Drive, Item
 
 
 @pytest.fixture()
-def api_context() -> Generator[tuple[TestClient, Session, Drive, Item, CollectionPoint], None, None]:
+def api_context() -> Generator[
+    tuple[TestClient, Session, Drive, Item, CollectionPoint], None, None
+]:
     engine = create_engine("sqlite:///:memory:")
 
     @event.listens_for(engine, "connect")
