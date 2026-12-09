@@ -24,6 +24,10 @@ def create_pledge(
     try:
         if quantity <= 0:
             raise ValueError("Pledge quantity must be greater than zero.")
+        donor_name = donor_name.strip()
+        donor_phone = donor_phone.strip()
+        if not donor_name or not donor_phone:
+            raise ValueError("Donor name and phone number are required.")
 
         item = db.scalar(
             select(Item).where(Item.id == item_id).with_for_update()
@@ -56,8 +60,8 @@ def create_pledge(
             drive_id=drive_id,
             item_id=item_id,
             collection_point_id=collection_point_id,
-            donor_name=donor_name.strip(),
-            donor_phone=donor_phone.strip(),
+            donor_name=donor_name,
+            donor_phone=donor_phone,
             pledged_quantity=quantity,
             received_quantity=0,
         )
