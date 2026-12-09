@@ -1,0 +1,145 @@
+from collections.abc import Generator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.database import Base, get_db
+from app.main import app
+from app.models import CollectionPoint, Drive, Item
+
+
+@pytest.fixture()
+def api_context() -> Generator[tuple[TestClient, Session, Drive, Item, CollectionPoint], None, None]:
+    engine = create_engine("sqlite:///:memory:")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection, _record) -> None:
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    db = factory()
+    drive = Drive(name="Winter Drive", organiser_name="Nadia")
+    item = Item(name="Coats", target_quantity=10, drive=drive)
+    point = CollectionPoint(name="Main Hall", address="Cairo", drive=drive)
+    db.add(drive)
+    db.commit()
+
+    def override_get_db() -> Generator[Session, None, None]:
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as client:
+        yield client, db, drive, item, point
+
+    app.dependency_overrides.clear()
+    db.close()
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
+
+def test_submit_pledge_returns_created_resource(api_context) -> None:
+    client, _db, drive, item, point = api_context
+    response = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 3,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["pledged_quantity"] == 3
+    assert response.json()["receipt_status"] == "pending"
+    assert response.json()["remaining_quantity"] == 3
+
+
+def test_submit_pledge_rejects_exceeding_target(api_context) -> None:
+    client, _db, drive, item, point = api_context
+    payload = {
+        "drive_id": drive.id,
+        "item_id": item.id,
+        "collection_point_id": point.id,
+        "donor_name": "Mona",
+        "donor_phone": "01000000000",
+        "quantity": 11,
+    }
+
+    response = client.post(f"/drives/{drive.id}/pledges", json=payload)
+
+    assert response.status_code == 400
+    assert "remaining target" in response.json()["detail"]
+
+
+def test_receive_items_and_read_progress(api_context) -> None:
+    client, _db, drive, item, point = api_context
+    created = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 5,
+        },
+    )
+    pledge_id = created.json()["id"]
+
+    received = client.post(
+        f"/pledges/{pledge_id}/receive",
+        json={"quantity": 2},
+    )
+    progress = client.get(f"/items/{item.id}/progress")
+
+    assert received.status_code == 200
+    assert received.json()["receipt_status"] == "partially_received"
+    assert progress.status_code == 200
+    assert progress.json() == {
+        "target_quantity": 10,
+        "received_quantity": 2,
+        "remaining_quantity": 8,
+        "progress_percentage": 20.0,
+    }
+
+
+def test_receive_unknown_pledge_returns_404(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.post("/pledges/999/receive", json={"quantity": 1})
+
+    assert response.status_code == 404
+
+
+def test_unknown_item_progress_returns_404(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.get("/items/999/progress")
+
+    assert response.status_code == 404
+
+
+def test_pledge_url_and_body_drive_ids_must_match(api_context) -> None:
+    client, _db, drive, item, point = api_context
+
+    response = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id + 1,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 1,
+        },
+    )
+
+    assert response.status_code == 400
