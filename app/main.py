@@ -63,7 +63,9 @@ def home() -> str:
       <body>
         <main>
           <h1>Charity Donation Drive Organizer</h1>
-          <p>The application foundation is ready.</p>
+          <p>Explore open donation drives or manage your campaign.</p>
+          <p><a href="/browse">Browse donation drives</a></p>
+          <p><a href="/organiser/drives/view">Organiser dashboard</a></p>
         </main>
       </body>
     </html>
