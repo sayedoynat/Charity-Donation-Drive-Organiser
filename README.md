@@ -83,7 +83,7 @@ The interactive API documentation is available at `/docs` when the application i
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | `/drives` | List donation drives |
+| GET | `/organiser/drives/view` | Render the organiser drive management dashboard (HTML) |\n| GET | `/drives` | List donation drives |
 | POST | `/drives` | Create a donation drive |
 | POST | `/drives/{drive_id}/items` | Add a needed item and target quantity |
 | POST | `/drives/{drive_id}/collection-points` | Add a collection point |
