@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cddo-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cddo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cddo_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-charity_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cddo} -d ${POSTGRES_DB:-charity_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cddo-app
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cddo}:${POSTGRES_PASSWORD:-cddo_local_password}@db:5432/${POSTGRES_DB:-charity_db}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
