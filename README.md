@@ -12,6 +12,7 @@ A web application for organizing item-based charity donation drives, collecting 
 - **Donation type:** Physical items only. Monetary donations are out of scope.
 - **Delivery:** Every pledge is associated with a collection point.
 - **Progress rule:** Only confirmed received quantities count toward actual progress.
+- **Volunteer visibility:** Volunteers can view all pledges across every collection point within the selected drive.
 
 ## Project setup
 
@@ -79,9 +80,16 @@ The interactive API documentation is available at `/docs` when the application i
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | `/drives/{drive_id}/pledges` | Submit a donor pledge |
+| GET | `/drives/{drive_id}/pending-pledges` | List outstanding pledges across all collection points in a drive |
 | POST | `/pledges/{pledge_id}/receive` | Record a full or partial receipt |
 | GET | `/items/{item_id}/progress` | Read progress based on received items |
 | GET | `/health` | Health check |
+
+The pending-pledges endpoint excludes fully received pledges and returns donor details, item, collection point, pledged quantity, received quantity, outstanding quantity, and receipt status. Optional query parameters `collection_point_id` and `item_id` filter the list. For example:
+
+```http
+GET /drives/1/pending-pledges?collection_point_id=2&item_id=3
+```
 
 Example pledge request:
 
@@ -104,7 +112,7 @@ Example receipt request:
 }
 ```
 
-The pledge and receipt endpoints return validation errors with HTTP 400. Missing pledge or progress resources return HTTP 404.
+The pledge and receipt endpoints return validation errors with HTTP 400. Missing pledge, drive, or progress resources return HTTP 404.
 
 ## Development workflow
 
