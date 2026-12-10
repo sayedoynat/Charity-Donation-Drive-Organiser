@@ -21,7 +21,7 @@ Commit: `6dc5427` — `test: specify collection point deactivation behavior firs
 
 The acceptance test was added to `tests/test_api.py` before the service or endpoint existed. It exercises the full workflow: create an existing pledge, call the not-yet-implemented deactivation endpoint, check the public page, attempt a new pledge, and verify that the original pledge remains.
 
-The test-only pull-request CI run is tracked in [PR #4](https://github.com/sayedoynat/Charity-Donation-Drive-Organiser/pull/4). Its result should be recorded here after the run completes.
+The test-only pull-request CI run #56 failed at the pytest step, while Ruff passed. This is the Red evidence: the new acceptance test was present before the endpoint/service implementation. The run is available at [GitHub Actions run #56](https://github.com/sayedoynat/Charity-Donation-Drive-Organiser/actions/runs/48490528229) and is linked to [PR #4](https://github.com/sayedoynat/Charity-Donation-Drive-Organiser/pull/4).
 
 ### Green — minimum implementation
 
