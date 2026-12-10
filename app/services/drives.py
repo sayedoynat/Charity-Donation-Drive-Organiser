@@ -104,6 +104,19 @@ def add_collection_point(
         ) from exc
 
 
+def deactivate_collection_point(
+    db: Session, *, collection_point_id: int
+) -> CollectionPoint:
+    """Deactivate a collection point without deleting its pledge history."""
+    point = db.get(CollectionPoint, collection_point_id)
+    if point is None:
+        raise ValueError("Collection point was not found.")
+    point.is_active = False
+    db.commit()
+    db.refresh(point)
+    return point
+
+
 def close_drive(db: Session, *, drive_id: int) -> Drive:
     """Close a drive so that no new pledges can be submitted."""
     drive = db.get(Drive, drive_id)
