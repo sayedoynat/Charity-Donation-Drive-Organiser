@@ -616,3 +616,15 @@ def test_deactivate_unknown_collection_point_returns_404(api_context) -> None:
     response = client.post("/collection-points/999/deactivate")
 
     assert response.status_code == 404
+
+
+def test_organiser_dashboard_offers_deactivation_for_active_collection_points(
+    api_context,
+) -> None:
+    client, _db, drive, _item, point = api_context
+
+    response = client.get("/organiser/drives/view")
+
+    assert response.status_code == 200
+    assert f'data-url="/collection-points/{point.id}/deactivate"' in response.text
+    assert "Deactivate collection point" in response.text
