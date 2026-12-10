@@ -39,7 +39,7 @@ from app.services.pledges import (
 )
 
 app = FastAPI(
-    title="Charity Donation Drive Organizer",
+    title="Charity Donation Drive Organizer1",
     description="Manage donation drives, pledges, received items, and progress.",
     version="0.1.0",
 )
