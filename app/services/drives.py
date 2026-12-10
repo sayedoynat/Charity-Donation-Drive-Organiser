@@ -1,6 +1,6 @@
 """Business rules for managing donation drives and their resources."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,16 @@ def add_item(
         raise ValueError("Drive was not found.")
     if drive.status != "open":
         raise ValueError("Items can only be added to open drives.")
+
+    existing_item = db.scalar(
+        select(Item.id).where(
+            Item.drive_id == drive_id,
+            func.lower(Item.name) == name.lower(),
+        )
+    )
+    if existing_item is not None:
+        raise ValueError("An item with this name already exists in the drive.")
+
     item = Item(
         drive_id=drive_id,
         name=name,
