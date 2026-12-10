@@ -562,3 +562,49 @@ def test_drive_progress_page_unknown_drive_returns_404(api_context) -> None:
     response = client.get("/drives/999/progress/view")
 
     assert response.status_code == 404
+
+
+
+def test_deactivate_collection_point_preserves_old_pledges_and_blocks_new_ones(
+    api_context,
+) -> None:
+    client, _db, drive, item, point = api_context
+    existing = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Mona",
+            "donor_phone": "01000000000",
+            "quantity": 2,
+        },
+    )
+    assert existing.status_code == 201
+
+    deactivated = client.post(f"/collection-points/{point.id}/deactivate")
+
+    assert deactivated.status_code == 200
+    assert deactivated.json()["is_active"] is False
+
+    public_details = client.get(f"/drives/{drive.id}/view")
+    assert "Main Hall" not in public_details.text
+
+    new_pledge = client.post(
+        f"/drives/{drive.id}/pledges",
+        json={
+            "drive_id": drive.id,
+            "item_id": item.id,
+            "collection_point_id": point.id,
+            "donor_name": "Omar",
+            "donor_phone": "01000000001",
+            "quantity": 1,
+        },
+    )
+    assert new_pledge.status_code == 400
+    assert "inactive" in new_pledge.json()["detail"]
+
+    pending = client.get(f"/drives/{drive.id}/pending-pledges")
+    assert pending.status_code == 200
+    assert len(pending.json()) == 1
+    assert pending.json()[0]["id"] == existing.json()["id"]
