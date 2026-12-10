@@ -1,6 +1,6 @@
 """Business rules for managing donation drives and their resources."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,15 @@ def add_item(
         raise ValueError("Drive was not found.")
     if drive.status != "open":
         raise ValueError("Items can only be added to open drives.")
+
+    existing_item = db.scalar(
+        select(Item.id).where(
+            Item.drive_id == drive_id,
+            func.lower(Item.name) == name.lower(),
+        )
+    )
+    if existing_item is not None:
+        raise ValueError("An item with this name already exists in the drive.")
     item = Item(
         drive_id=drive_id,
         name=name,
@@ -102,6 +111,19 @@ def add_collection_point(
         raise ValueError(
             "A collection point with this name already exists in the drive."
         ) from exc
+
+
+def deactivate_collection_point(
+    db: Session, *, collection_point_id: int
+) -> CollectionPoint:
+    """Deactivate a collection point without deleting its pledge history."""
+    point = db.get(CollectionPoint, collection_point_id)
+    if point is None:
+        raise ValueError("Collection point was not found.")
+    point.is_active = False
+    db.commit()
+    db.refresh(point)
+    return point
 
 
 def close_drive(db: Session, *, drive_id: int) -> Drive:
