@@ -60,7 +60,19 @@
       <div>
         <h4>Collection points</h4>
         {% if drive.collection_points %}
-        <ul>{% for point in drive.collection_points %}<li>{{ point.name }} — {{ point.address }}{% if not point.is_active %} (inactive){% endif %}</li>{% endfor %}</ul>
+        <ul>
+          {% for point in drive.collection_points %}
+          <li>
+            {{ point.name }} — {{ point.address }}
+            {% if not point.is_active %}
+              (inactive)
+            {% else %}
+              <button class="secondary deactivate-point" type="button"
+                data-url="/collection-points/{{ point.id }}/deactivate">Deactivate collection point</button>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
         {% else %}<p class="muted">No collection points added yet.</p>{% endif %}
       </div>
     </div>
@@ -127,6 +139,19 @@ document.querySelectorAll(".resource-form").forEach(form => {
       await sendJson(form.dataset.url, "POST", formData(form));
       window.location.reload();
     } catch (error) { message.textContent = error.message; }
+  });
+});
+document.querySelectorAll(".deactivate-point").forEach(button => {
+  button.addEventListener("click", async () => {
+    if (!window.confirm("Deactivate this collection point? Existing pledges will be preserved.")) return;
+    button.disabled = true;
+    try {
+      await sendJson(button.dataset.url, "POST", null);
+      window.location.reload();
+    } catch (error) {
+      window.alert(error.message);
+      button.disabled = false;
+    }
   });
 });
 document.querySelectorAll(".close-drive").forEach(form => {
