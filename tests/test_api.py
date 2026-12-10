@@ -608,3 +608,11 @@ def test_deactivate_collection_point_preserves_old_pledges_and_blocks_new_ones(
     assert pending.status_code == 200
     assert len(pending.json()) == 1
     assert pending.json()[0]["id"] == existing.json()["id"]
+
+
+def test_deactivate_unknown_collection_point_returns_404(api_context) -> None:
+    client, _db, _drive, _item, _point = api_context
+
+    response = client.post("/collection-points/999/deactivate")
+
+    assert response.status_code == 404
