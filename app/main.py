@@ -26,6 +26,7 @@ from app.services.drives import (
     add_item,
     close_drive,
     create_drive,
+    deactivate_collection_point,
     get_drive,
     list_drives,
     list_open_drives,
@@ -292,6 +293,24 @@ def create_drive_collection_point(
     except ValueError as exc:
         error_status = 404 if str(exc) == "Drive was not found." else 400
         raise HTTPException(status_code=error_status, detail=str(exc)) from exc
+
+
+@app.post(
+    "/collection-points/{collection_point_id}/deactivate",
+    response_model=CollectionPointRead,
+    tags=["drives"],
+)
+def deactivate_drive_collection_point(
+    collection_point_id: int,
+    db: Annotated[Session, Depends(get_db)],
+) -> CollectionPointRead:
+    """Deactivate a collection point while preserving its existing pledges."""
+    try:
+        return deactivate_collection_point(
+            db, collection_point_id=collection_point_id
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post(
