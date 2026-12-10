@@ -39,7 +39,7 @@ from app.services.pledges import (
 )
 
 app = FastAPI(
-    title="Charity Donation Drive Organizer1",
+    title="Charity Donation Drive Organizer",
     description="Manage donation drives, pledges, received items, and progress.",
     version="0.1.0",
 )
@@ -60,7 +60,7 @@ def home() -> str:
     return """
     <!doctype html>
     <html lang="en">
-      <head><meta charset="utf-8"><title>Charity Donation Drive Organizer</title></head>
+      <head><meta charset="utf-8"><title>Charity Donation Drive Organizer1</title></head>
       <body>
         <main>
           <h1>Charity Donation Drive Organizer</h1>
